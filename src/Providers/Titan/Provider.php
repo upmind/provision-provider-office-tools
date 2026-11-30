@@ -15,6 +15,7 @@ use Upmind\ProvisionBase\Exception\ProvisionFunctionError;
 use Upmind\ProvisionBase\Provider\Contract\ProviderInterface;
 use Upmind\ProvisionBase\Provider\DataSet\AboutData;
 use Upmind\ProvisionProviders\OfficeTools\Category;
+use Upmind\ProvisionProviders\OfficeTools\Data\BillingParams;
 use Upmind\ProvisionProviders\OfficeTools\Data\Enums\LoginType;
 use Upmind\ProvisionProviders\OfficeTools\Data\ChangePackageParams;
 use Upmind\ProvisionProviders\OfficeTools\Data\CreateParams;
@@ -58,8 +59,7 @@ class Provider extends Category implements ProviderInterface
             'send_welcome_email' => boolval($this->configuration->send_welcome_email),
             'chargedAmount' => $params->billing->amount,
             'currency' => $params->billing->currency,
-            'expiryDate' => $params->billing->expiry_date
-                ?? Carbon::now()->addMonths($params->billing->billing_cycle_months)->format('Y-m-d'),
+            'expiryDate' => $this->expiryDate($params->billing),
         ];
 
         // Map optional billing fields
@@ -153,8 +153,7 @@ class Provider extends Category implements ProviderInterface
             'domainName' => $params->domain,
             'chargedAmount' => $params->billing->amount,
             'currency' => $params->billing->currency,
-            'expiryDate' => $params->billing->expiry_date
-                ?? Carbon::now()->addMonths($params->billing->billing_cycle_months)->format('Y-m-d'),
+            'expiryDate' => $this->expiryDate($params->billing),
         ];
 
         if ($cycle = $this->billingCycleMonthsToCycle($params->billing->billing_cycle_months)) {
@@ -179,8 +178,7 @@ class Provider extends Category implements ProviderInterface
             'noOfAccounts' => $params->seat_count,
             'chargedAmount' => $params->billing->amount,
             'currency' => $params->billing->currency,
-            'expiryDate' => $params->billing->expiry_date
-                ?? Carbon::now()->addMonths($params->billing->billing_cycle_months)->format('Y-m-d'),
+            'expiryDate' => $this->expiryDate($params->billing),
         ];
 
         if ($cycle = $this->billingCycleMonthsToCycle($params->billing->billing_cycle_months)) {
@@ -307,6 +305,18 @@ class Provider extends Category implements ProviderInterface
         $this->errorResult('Customer ID not found', [
             'service_id' => $serviceId,
         ]);
+    }
+
+    /**
+     * Expiry date in Y-m-d format. Defaults to the end of the billing cycle.
+     */
+    protected function expiryDate(BillingParams $billing): string
+    {
+        $date = $billing->expiry_date
+            ? Carbon::parse($billing->expiry_date)
+            : Carbon::now()->addMonths($billing->billing_cycle_months);
+
+        return $date->format('Y-m-d');
     }
 
     /**
